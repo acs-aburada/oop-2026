@@ -17,13 +17,14 @@ class Book {
     Genre genre = Genre::ROMANCE;
 
 public:
-    Book() : isbn("000") { }
+    Book() : isbn("000") {}
 
     Book(const string& isbn, const string& title, int pages, Genre genre)
         : isbn(isbn), title(title), genre(genre) {
         if (pages <= 0) {
             throw "A book must have pages.";
         }
+        this->pages = pages;
     }
 
     Book(const Book& other) : isbn(other.isbn) {
@@ -80,19 +81,47 @@ class Library
 public:
     Library(const std::string& name) : name(name) {}
 
-    Library(const Library& other) : name(other.name) {}
+    Library(const Library& other) : name(other.name) {
+        noBooks = other.noBooks;
+
+        if (noBooks > 0)
+        {
+            books = new Book * [noBooks];
+
+            for (int i = 0; i < noBooks; i++)
+            {
+                books[i] = new Book(*other.books[i]);
+            }
+        }
+    }
 
     Library& operator=(const Library& other)
     {
         if (this != &other)
         {
+            for (int i = 0; i < noBooks; i++)
+                delete books[i];
+
+            delete[] books;
+
             name = other.name;
+            noBooks = other.noBooks;
+            books = nullptr;
+
+            if (noBooks > 0)
+            {
+                books = new Book * [noBooks];
+
+                for (int i = 0; i < noBooks; i++)
+                    books[i] = new Book(*other.books[i]);
+            }
         }
+
         return *this;
     }
 
     void setBooks(Book* source[], int noBooks) {
-        if (noBooks < 0 || source == nullptr) {
+        if (noBooks < 0 || (noBooks > 0 && source == nullptr)) {
             throw "Provide a valid source of books";
         }
         for (unsigned int i = 0; i < noBooks; i++) {
@@ -103,17 +132,20 @@ public:
 
         Book** newBooks;
         newBooks = new Book * [noBooks];
-        this->noBooks = noBooks;
+        
         for (unsigned int i = 0; i < noBooks; i++) {
             newBooks[i] = new Book(*source[i]); // the const field is the same after creation
         }
 
         // make sure all dynamic memory is unassigned to not produce memory leaks
-        for (unsigned int i = 0; i < noBooks; i++) {
-            delete this->books[i];
+        if (this->books != nullptr) { // only delete Book pointers if the array of pointers exists!!
+            for (unsigned int i = 0; i < this->noBooks; i++) {
+                delete this->books[i];
+            }
         }
         delete[] this->books;
 
+        this->noBooks = noBooks;
         this->books = newBooks;
     }
 
@@ -130,6 +162,10 @@ public:
 std::ostream& operator<<(std::ostream& out, const Library& library)
 {
     out << "Library: " << library.name;
+    for (int i = 0; i < library.noBooks; i++)
+    {
+        out << std::endl << "  " << i + 1 << ". " << *library.books[i];
+    }
     return out;
 }
 
@@ -146,6 +182,14 @@ int main()
 
     //Book** books2;
     //books2 = new Book * [noBooks]; // creates 3 pointers to type book that have not been allocated yet
+
+    Book oldBook("978-0-13-235088-4", "Old catalogue", 50, Genre::ROMANCE);
+    Book old2Book("128-0-13-233088-4", "Old catalogue 2", 30, Genre::ROMANCE);
+    Book* oldBooks[] = { &oldBook, &old2Book };
+
+    Library l("Library");
+    l.setBooks(oldBooks, 2);
+    cout << l;
 
     return 0;
 }
