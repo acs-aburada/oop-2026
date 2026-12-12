@@ -72,9 +72,18 @@ public:
         this->entriesTemp = entriesTemp;
     }
 
-    const double* getTemperatures() const
+    double* getTemperatures() const
     {
-        return temperatures;
+        if (this->entriesTemp > 0) {
+            double* result = new double[this->entriesTemp];
+            for(unsigned int i = 0; i < this->entriesTemp; i++)
+            {
+                result[i] = this->temperatures[i];
+            }
+            return result;
+        } else {
+            return nullptr;
+        }
     }
 
     int getEntriesTemp() const
